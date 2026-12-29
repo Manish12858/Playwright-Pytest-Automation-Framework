@@ -35,6 +35,10 @@ pipeline {
         stage('Playwright tests') {
             steps {
                 dir('playwright') {
+                    // the json in git only has dummy logins, the real one is saved in jenkins as a secret file
+                    withCredentials([file(credentialsId: 'rsa-credentials', variable: 'CREDS')]) {
+                        sh 'cp $CREDS data/credentials.json'
+                    }
                     // no screen inside jenkins, so the browser runs headless here
                     script {
                         def markerOpt = params.MARKER ? "-m ${params.MARKER}" : ''
