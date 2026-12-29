@@ -8,6 +8,9 @@ def pytest_addoption(parser):
     parser.addoption(
         "--url_name", action="store", default="https://rahulshettyacademy.com/client", help="server selection"
     )
+    parser.addoption(
+        "--headless", action="store_true", help="run without opening the browser window (used in jenkins)"
+    )
 
 
 @pytest.fixture(scope="session")
@@ -19,10 +22,11 @@ def user_credentials(request):
 def browserInstance(playwright, request):
     browser_name = request.config.getoption("browser_name")
     url_name = request.config.getoption("url_name")
+    headless = request.config.getoption("headless")
     if browser_name == "chrome":
-        browser = playwright.chromium.launch(headless=False)
+        browser = playwright.chromium.launch(headless=headless)
     elif browser_name == "firefox":
-        browser = playwright.firefox.launch(headless=False)
+        browser = playwright.firefox.launch(headless=headless)
 
     context = browser.new_context()
     page = context.new_page()
