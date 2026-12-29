@@ -121,6 +121,7 @@ Then:
 
 - Open http://localhost:8080, paste the password from the last command and install the suggested plugins
 - New Item -> Pipeline -> "Pipeline script from SCM" -> Git -> this repo URL, branch `*/main`, script path `Jenkinsfile`
+- `data/credentials.json` in the repo only has dummy logins. Make a free account on rahulshettyacademy.com/client, put that login in a local copy of the json and add it in Jenkins as a **Secret file** credential with the id `rsa-credentials`. The pipeline copies it over the dummy one before the tests run
 - Click **Build Now** once so Jenkins picks up the parameters, after that use **Build with Parameters**, choose the browser (chrome / firefox) and the marker. Default is `smoke`, leave it empty to run everything
 
 There's no screen inside the container, so the pipeline passes `--headless`. When I run pytest on my laptop without it, the browser opens like before.
