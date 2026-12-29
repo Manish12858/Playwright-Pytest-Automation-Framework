@@ -20,7 +20,7 @@ pipeline {
             steps {
                 sh 'python3 -m venv venv'
                 sh '. venv/bin/activate && pip install -r requirements.txt'
-                sh '. venv/bin/activate && playwright install --with-deps chromium firefox'
+                sh '. venv/bin/activate && playwright install chromium firefox'
             }
         }
 
@@ -35,13 +35,10 @@ pipeline {
         stage('Playwright tests') {
             steps {
                 dir('playwright') {
-                    // credentials.json is not pushed to git, so jenkins copies it from the saved secret file
-                    withCredentials([file(credentialsId: 'rsa-credentials', variable: 'CREDS')]) {
-                        sh 'cp $CREDS data/credentials.json'
-                        script {
-                            def markerOpt = params.MARKER ? "-m ${params.MARKER}" : ''
-                            sh ". ../venv/bin/activate && pytest --browser_name ${params.BROWSER} ${markerOpt} -n 2 --html=report.html --self-contained-html --junitxml=results.xml"
-                        }
+                    // no screen inside jenkins, so the browser runs headless here
+                    script {
+                        def markerOpt = params.MARKER ? "-m ${params.MARKER}" : ''
+                        sh ". ../venv/bin/activate && pytest --browser_name ${params.BROWSER} --headless ${markerOpt} -n 2 --html=report.html --self-contained-html --junitxml=results.xml"
                     }
                 }
             }
