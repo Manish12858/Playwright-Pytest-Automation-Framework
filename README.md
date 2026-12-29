@@ -83,3 +83,34 @@ pytest -v -s
 ```
 
 `report.html` and the trace files are generated on each run, so they are not committed.
+
+## Running in Jenkins
+
+I wanted the tests to run on their own instead of me running pytest by hand every time, so I added a Jenkinsfile. It's a simple declarative pipeline, nothing fancy.
+
+What it does:
+
+1. Checks out the repo
+2. Creates a virtual env and installs everything from requirements.txt (and the Playwright browsers)
+3. Runs the pytest basics in `pytestDir`
+4. Runs the Playwright tests from the `playwright` folder on the browser and marker you pick
+5. Saves `report.html` and the JUnit results after every build, even if a test fails
+
+### How I run it locally
+
+I just run Jenkins in Docker on my laptop:
+
+```
+docker run -p 8080:8080 -p 50000:50000 -v jenkins_home:/var/jenkins_home jenkins/jenkins:lts
+```
+
+Then:
+
+- Open http://localhost:8080, unlock it with the password from the container logs and install the suggested plugins
+- New Item -> Pipeline -> "Pipeline script from SCM" -> Git -> this repo URL, script path `Jenkinsfile`
+- `credentials.json` is not in the repo (it has my test login), so add it in Jenkins as a **Secret file** credential with the id `rsa-credentials`. The pipeline copies it into `playwright/data/` before the tests run
+- Click **Build with Parameters**, choose the browser (chrome / firefox) and the marker. Default is `smoke`, leave it empty to run everything
+
+The report shows up under the build's artifacts and the test results on the build page.
+
+Note: the Jenkins machine needs Python 3 installed. The official Jenkins image doesn't have it, so either install it in the container or run the job on an agent that has Python.
