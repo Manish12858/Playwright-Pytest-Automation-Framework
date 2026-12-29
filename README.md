@@ -98,19 +98,31 @@ What it does:
 
 ### How I run it locally
 
-I just run Jenkins in Docker on my laptop:
+I run Jenkins in Docker on my Mac. The normal Jenkins image doesn't have Python, so I made a small Dockerfile on top of it:
 
 ```
-docker run -p 8080:8080 -p 50000:50000 -v jenkins_home:/var/jenkins_home jenkins/jenkins:lts
+FROM jenkins/jenkins:lts
+USER root
+RUN apt-get update && apt-get install -y python3 python3-venv python3-pip \
+ && pip3 install --break-system-packages playwright \
+ && playwright install-deps chromium firefox
+USER jenkins
+```
+
+Build and start it:
+
+```
+docker build -t jenkins-py .
+docker run -d -p 8080:8080 -v jenkins_home:/var/jenkins_home --name jenkins jenkins-py
+docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
 Then:
 
-- Open http://localhost:8080, unlock it with the password from the container logs and install the suggested plugins
-- New Item -> Pipeline -> "Pipeline script from SCM" -> Git -> this repo URL, script path `Jenkinsfile`
-- `credentials.json` is not in the repo (it has my test login), so add it in Jenkins as a **Secret file** credential with the id `rsa-credentials`. The pipeline copies it into `playwright/data/` before the tests run
-- Click **Build with Parameters**, choose the browser (chrome / firefox) and the marker. Default is `smoke`, leave it empty to run everything
+- Open http://localhost:8080, paste the password from the last command and install the suggested plugins
+- New Item -> Pipeline -> "Pipeline script from SCM" -> Git -> this repo URL, branch `*/main`, script path `Jenkinsfile`
+- Click **Build Now** once so Jenkins picks up the parameters, after that use **Build with Parameters**, choose the browser (chrome / firefox) and the marker. Default is `smoke`, leave it empty to run everything
+
+There's no screen inside the container, so the pipeline passes `--headless`. When I run pytest on my laptop without it, the browser opens like before.
 
 The report shows up under the build's artifacts and the test results on the build page.
-
-Note: the Jenkins machine needs Python 3 installed. The official Jenkins image doesn't have it, so either install it in the container or run the job on an agent that has Python.
