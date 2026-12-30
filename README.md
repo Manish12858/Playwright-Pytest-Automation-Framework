@@ -53,7 +53,7 @@ pip install -r requirements.txt
 playwright install
 ```
 
-**Login details:** the email and password in the code (`testuser@example.com` / `Test@1234`) are dummy values. Register your own account on https://rahulshettyacademy.com/client and put it in `playwright/data/credentials.json`, `features/orderTransaction.feature`, `utils/apiBase.py` and the network / web api tests before running them.
+**Login details:** the email and password in the code (`testuser@example.com` / `Test@1234`) are dummy values. Register your own account on https://rahulshettyacademy.com/client and put it in `playwright/data/credentials.json`, `features/orderTransaction.feature`, `utils/apiBase.py`, `test_Network2.py` and `test_web_api.py` before running them.
 
 ## Running tests
 
@@ -86,19 +86,19 @@ pytest -v -s
 
 ## Running in Jenkins
 
-I wanted the tests to run on their own instead of me running pytest by hand every time, so I added a Jenkinsfile. It's a simple declarative pipeline, nothing fancy.
+Added a Jenkinsfile so the tests can run in Jenkins, instead of me running pytest manually every time. It is a simple declarative pipeline.
 
-What it does:
+Stages:
 
-1. Checks out the repo
-2. Creates a virtual env and installs everything from requirements.txt (and the Playwright browsers)
-3. Runs the pytest basics in `pytestDir`
-4. Runs the Playwright tests from the `playwright` folder on the browser and marker you pick
-5. Saves `report.html` and the JUnit results after every build, even if a test fails
+1. Checkout - pulls the code from this repo
+2. Install - makes a venv, installs requirements.txt and the playwright browsers
+3. Pytest basics - runs the tests in `pytestDir`
+4. Playwright tests - runs the tests in `playwright` folder with the browser and marker selected while starting the build
+5. After the build (pass or fail) it saves report.html and the junit results
 
-### How I run it locally
+### How I run it on my laptop
 
-I run Jenkins in Docker on my Mac. The normal Jenkins image doesn't have Python, so I made a small Dockerfile on top of it:
+I am running Jenkins in Docker on my Mac. The Jenkins image does not come with python, so I wrote a small Dockerfile for it:
 
 ```
 FROM jenkins/jenkins:lts
@@ -109,7 +109,7 @@ RUN apt-get update && apt-get install -y python3 python3-venv python3-pip \
 USER jenkins
 ```
 
-Build and start it:
+Build the image and start jenkins:
 
 ```
 docker build -t jenkins-py .
@@ -117,13 +117,15 @@ docker run -d -p 8080:8080 -v jenkins_home:/var/jenkins_home --name jenkins jenk
 docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
-Then:
+Last command gives the admin password for the first login.
 
-- Open http://localhost:8080, paste the password from the last command and install the suggested plugins
-- New Item -> Pipeline -> "Pipeline script from SCM" -> Git -> this repo URL, branch `*/main`, script path `Jenkinsfile`
-- `data/credentials.json` in the repo only has dummy logins. Make a free account on rahulshettyacademy.com/client, put that login in a local copy of the json and add it in Jenkins as a **Secret file** credential with the id `rsa-credentials`. The pipeline copies it over the dummy one before the tests run
-- Click **Build Now** once so Jenkins picks up the parameters, after that use **Build with Parameters**, choose the browser (chrome / firefox) and the marker. Default is `smoke`, leave it empty to run everything
+Steps in Jenkins:
 
-There's no screen inside the container, so the pipeline passes `--headless`. When I run pytest on my laptop without it, the browser opens like before.
+- open localhost:8080, unlock it with that password and install the suggested plugins
+- New Item -> Pipeline -> Pipeline script from SCM -> Git, give this repo url, branch `*/main`, script path `Jenkinsfile`
+- credentials.json in the repo has dummy login only. I made an account on rahulshettyacademy.com/client and saved my login json in Jenkins as a Secret file with id `rsa-credentials`. Pipeline copies it into `playwright/data/` before running the tests
+- first time click Build Now (this run is just for jenkins to read the parameters), after that use Build with Parameters and pick the browser and marker (default is smoke, keep it empty to run all)
 
-The report shows up under the build's artifacts and the test results on the build page.
+Note: there is no screen inside the container, so in Jenkins the tests run with `--headless`. On my laptop without this flag the browser opens normally.
+
+report.html is in the build artifacts and the test results are on the build page.
