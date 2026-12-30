@@ -1,7 +1,5 @@
 from playwright.sync_api import Playwright
 
-ordersPayLoad = {"orders": [{"country": "India", "productOrderedId": "6581ca399fd99c85e8ee7f45"}]}
-
 
 class APIUtils:
 
@@ -16,9 +14,19 @@ class APIUtils:
         responseBody = response.json()
         return responseBody["token"]
 
+    def getProductId(self, api_request_context, token):
+        # product ids on the practice site change sometimes, so take the first one from the list
+        response = api_request_context.post("/api/ecom/product/get-all-products",
+                                            data={},
+                                            headers={"Authorization": token})
+        assert response.ok
+        return response.json()["data"][0]["_id"]
+
     def createOrder(self, playwright: Playwright, user_credentials):
         token = self.getToken(playwright, user_credentials)
         api_request_context = playwright.request.new_context(base_url="https://rahulshettyacademy.com")
+        productId = self.getProductId(api_request_context, token)
+        ordersPayLoad = {"orders": [{"country": "India", "productOrderedId": productId}]}
         response = api_request_context.post("/api/ecom/order/create-order",
                                             data=ordersPayLoad,
                                             headers={"Authorization": token,
